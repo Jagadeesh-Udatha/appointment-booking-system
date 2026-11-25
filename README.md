@@ -4,7 +4,7 @@ Multi-tenant booking backend for any business that sells time: clinics and hospi
 centres (repair visits), salons, labs, tutors, meeting rooms. Each business sets its own providers, services,
 weekly hours, leave, hold time and cancellation rules; customers search free slots and book.
 
-Java 21, Spring Boot 3, Spring Security (JWT), Spring Data JPA, MySQL, Flyway, Kafka, Docker, Kubernetes.
+Java 21, Spring Boot 3, Spring Security (JWT), Spring Data JPA, MySQL, Flyway, Kafka, Docker.
 
 ## Design
 
@@ -33,7 +33,7 @@ transaction rolls back with `SLOT_TAKEN`. `BookingFlowTest` sends 30 customers a
 exactly one wins. No locks held while the user decides, no "check then insert" gap.
 
 **Holds.** Picking a slot creates a HELD booking that expires after the business's hold time (default 10 min).
-A scheduled job releases expired holds. It selects with `FOR UPDATE SKIP LOCKED`, so running 3 pods does not
+A scheduled job releases expired holds. It selects with `FOR UPDATE SKIP LOCKED`, so running 3 instances does not
 release the same hold three times.
 
 **Time zones.** Hours are stored as local times, bookings as UTC instants, and slot search works in the
@@ -80,8 +80,8 @@ reminders are tested without sleeping:
 mvn verify
 ```
 
-`k8s/deployment.yaml` is what I deploy on EKS: 3 replicas, HPA, PodDisruptionBudget, readiness/liveness on the
-actuator probes, ALB ingress, RDS MySQL and MSK for Kafka.
+`docker-compose.yml` runs the service with MySQL and Kafka; the app exposes readiness and liveness on the actuator
+probes, and Flyway migrates the schema on startup.
 
 ## Not done yet
 
